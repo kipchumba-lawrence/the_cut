@@ -90,3 +90,160 @@ export function weekSpent(tx) {
   return tx.filter(t => !t.routing && t.direction === 'out' && !MOVED.has(t.category) && eatDay(t.occurred_at) >= start)
     .reduce((s, t) => s + Number(t.amount), 0)
 }
+
+/* ------------------------------------------------------- filters & analysis -- */
+
+const DAY = 86400000
+const isoAdd = (iso, n) => eatDay(new Date(iso + 'T12:00:00+03:00').getTime() + n * DAY)
+const mondayOf = iso => { const d = new Date(iso + 'T12:00:00+03:00'); return isoAdd(iso, -((d.getUTCDay() + 6) % 7)) }
+const monthStart = iso => iso.slice(0, 8) + '01'
+const monthEnd = iso => { const [y, m] = iso.split('-').map(Number); return eatDay(Date.UTC(y, m, 0, 9)) }
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+
+export const PERIODS = [
+  { id: 'today', label: 'Today' }, { id: 'yesterday', label: 'Yesterday' },
+  { id: 'this-week', label: 'This week' }, { id: 'last-week', label: 'Last week' },
+  { id: 'this-month', label: 'This month' }, { id: 'last-month', label: 'Last month' },
+  { id: 'last-30', label: 'Last 30 days' }, { id: 'all', label: 'All' },
+]
+
+/** A named period as Nairobi dates {from, to} (inclusive), plus the period before it. */
+export function periodRange(id, now = Date.now()) {
+  const today = eatDay(now)
+  let from, to
+  if (id === 'today') from = to = today
+  else if (id === 'yesterday') from = to = isoAdd(today, -1)
+  else if (id === 'this-week') { from = mondayOf(today); to = today }
+  else if (id === 'last-week') { from = isoAdd(mondayOf(today), -7); to = isoAdd(from, 6) }
+  else if (id === 'this-month') { from = monthStart(today); to = today }
+  else if (id === 'last-month') { to = isoAdd(monthStart(today), -1); from = monthStart(to) }
+  else if (id === 'last-30') { from = isoAdd(today, -29); to = today }
+  else if (/^\d{4}-\d{2}$/.test(id)) { from = id + '-01'; to = monthEnd(from) }
+  else if (/^last-\d+$/.test(id)) { const n = +id.slice(5); from = isoAdd(today, -(n - 1)); to = today }
+  else return { from: null, to: null, prev: null, label: 'All time' }
+  const days = Math.round((new Date(to + 'T12:00:00Z') - new Date(from + 'T12:00:00Z')) / DAY) + 1
+  const prev = { from: isoAdd(from, -days), to: isoAdd(from, -1) }
+  const label = PERIODS.find(p => p.id === id)?.label || (/^\d{4}-\d{2}$/.test(id) ? monthLabel(id) : `Last ${days} days`)
+  return { from, to, prev, days, label }
+}
+
+/** Rows matching a filter: period, categories, text (payee or account), direction. */
+export function filterTx(tx, { from, to, categories = [], q = '', dir = 'out', includeMoved = false } = {}) {
+  const needle = q.trim().toLowerCase()
+  return tx.filter(t => {
+    if (t.routing) return false
+    const d = eatDay(t.occurred_at)
+    if (from && d < from) return false
+    if (to && d > to) return false
+    if (dir !== 'all' && t.direction !== dir) return false
+    if (categories.length && !categories.includes(t.category)) return false
+    if (!categories.length && dir === 'out' && !includeMoved && MOVED.has(t.category)) return false
+    if (needle && !(`${t.counterparty} ${t.account || ''}`.toLowerCase().includes(needle))) return false
+    return true
+  })
+}
+
+/** Totals, per day, per category, top payees and the biggest one. */
+export function analyze(rows, { from, to } = {}) {
+  let total = 0, fees = 0
+  const byCat = new Map(), byPayee = new Map(), byDay = new Map()
+  for (const t of rows) {
+    const a = Number(t.amount) || 0
+    total += a; fees += Number(t.fee) || 0
+    byCat.set(t.category, (byCat.get(t.category) || 0) + a)
+    const p = byPayee.get(t.counterparty) || { name: t.counterparty, amount: 0, count: 0 }
+    p.amount += a; p.count++; byPayee.set(t.counterparty, p)
+    const d = eatDay(t.occurred_at); byDay.set(d, (byDay.get(d) || 0) + a)
+  }
+  const days = []
+  if (from && to) for (let d = from; d <= to && days.length < 92; d = isoAdd(d, 1)) days.push({ d, amount: byDay.get(d) || 0 })
+  const span = days.length || byDay.size || 1
+  const biggest = rows.reduce((b, t) => (!b || Number(t.amount) > Number(b.amount) ? t : b), null)
+  return {
+    total, fees, count: rows.length, perDay: total / span, days, biggest,
+    categories: [...byCat].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
+    payees: [...byPayee.values()].sort((a, b) => b.amount - a.amount),
+  }
+}
+
+/* ------------------------------------------------------------------ ask -- */
+
+// Words that point at a category. Checked against the question, longest first.
+const CAT_WORDS = {
+  Fuel: ['fuel', 'petrol', 'diesel', 'gas station'],
+  Food: ['food', 'glovo', 'eat', 'eating', 'meals', 'lunch', 'dinner', 'restaurant'],
+  Utilities: ['utilities', 'utility', 'kplc', 'electricity', 'power', 'tokens', 'airtime', 'safaricom', 'bundles'],
+  Investments: ['investments', 'investment', 'invested', 'ndovu', 'kcb'],
+  Savings: ['savings', 'saved', 'saving', 'equity', 'im bank'],
+  PayPal: ['paypal'],
+  'M-Shwari': ['m-shwari', 'mshwari', 'loan'],
+  'Tech / Hosting': ['hosting', 'truehost', 'domain', 'server', 'tech'],
+  'Send money': ['send money', 'sent to people', 'transfers to people', 'people'],
+  Other: ['other'],
+}
+
+/**
+ * Turn a question into a filter. Understands periods ("last week", "yesterday", "in November",
+ * "last 10 days"), categories ("fuel", "food", "glovo"), people and merchants ("to Irene",
+ * "at TotalEnergies"), and money in vs out ("received", "earned"). Unknown words are ignored.
+ */
+export function parseQuestion(text, tx = [], now = Date.now()) {
+  const s = ' ' + String(text || '').toLowerCase().replace(/[?.!,]/g, ' ').replace(/\s+/g, ' ') + ' '
+  let period = 'this-month'
+  const m = s.match(/ last (\d{1,3}) days? /)
+  if (m) period = 'last-' + m[1]
+  else if (/ today /.test(s)) period = 'today'
+  else if (/ yesterday /.test(s)) period = 'yesterday'
+  else if (/ (this|current) week /.test(s)) period = 'this-week'
+  else if (/ (last|past|previous) week /.test(s)) period = 'last-week'
+  else if (/ (last|previous) month /.test(s)) period = 'last-month'
+  else if (/ (this|current) month /.test(s)) period = 'this-month'
+  else if (/ (all time|ever|overall|in total) /.test(s)) period = 'all'
+  else {
+    const i = MONTHS.findIndex(n => s.includes(' ' + n + ' ') || s.includes(' ' + n.slice(0, 3) + ' '))
+    if (i >= 0) {
+      const today = eatDay(now); let y = +today.slice(0, 4)
+      if (i + 1 > +today.slice(5, 7)) y--
+      period = `${y}-${String(i + 1).padStart(2, '0')}`
+    }
+  }
+  const dir = / (receive|received|got|earn|earned|income|came in|paid me) /.test(s) ? 'in' : 'out'
+  const categories = []
+  for (const [cat, words] of Object.entries(CAT_WORDS)) if (words.some(w => s.includes(' ' + w + ' ') || s.includes(' ' + w + 's '))) categories.push(cat)
+  // A person or merchant: "to irene", "from alice", "at totalenergies", "on glovo" matched
+  // against the names actually in the data.
+  let q = ''
+  const who = s.match(/ (?:to|from|at|with|on) ([a-z][a-z .'-]{2,30}?) (?:last|this|in|on|yesterday|today|during|for|since|$)/) || s.match(/ (?:to|from|at|with) ([a-z][a-z .'-]{2,30}) $/)
+  if (who) {
+    const name = who[1].trim()
+    const hit = tx.find(t => t.counterparty.toLowerCase().includes(name) || (t.account || '').toLowerCase().includes(name))
+    const isWord = Object.values(CAT_WORDS).flat().includes(name) || /^(fuel|food|me|my|the|a)$/.test(name)
+    if (hit && !isWord) q = name
+  }
+  const intent = / (biggest|largest|most expensive) /.test(s) ? 'biggest'
+    : / (how many|count|number of) /.test(s) ? 'count'
+    : / (where|who|which) /.test(s) ? 'breakdown' : 'total'
+  return { period, dir, categories, q, intent }
+}
+
+/** One plain sentence answering a parsed question over `tx`. */
+export function answer(question, tx, now = Date.now()) {
+  const f = parseQuestion(question, tx, now)
+  const r = periodRange(f.period, now)
+  const rows = filterTx(tx, { from: r.from, to: r.to, categories: f.categories, q: f.q, dir: f.dir, includeMoved: true })
+  const a = analyze(rows, r)
+  const what = [f.categories.join(' and ').toLowerCase(), f.q && (f.dir === 'in' ? 'from ' : 'to ') + f.q.replace(/\b\w/g, c => c.toUpperCase())].filter(Boolean).join(' ')
+  const when = r.label.toLowerCase().replace(/^all$/, 'in total')
+  const range = r.from ? ` (${fmtShort(r.from)}${r.to !== r.from ? ' to ' + fmtShort(r.to) : ''})` : ''
+  let text
+  if (!rows.length) text = `Nothing ${f.dir === 'in' ? 'received' : 'spent'}${what ? ' on ' + what : ''} ${when}${range}.`
+  else if (f.intent === 'biggest') text = `Biggest ${f.dir === 'in' ? 'payment in' : 'spend'}${what ? ' on ' + what : ''} ${when}: ${ksh(a.biggest.amount)} ${f.dir === 'in' ? 'from' : 'to'} ${a.biggest.counterparty} on ${fmtShort(eatDay(a.biggest.occurred_at))}.`
+  else if (f.intent === 'count') text = `${a.count} transaction${a.count === 1 ? '' : 's'}${what ? ' on ' + what : ''} ${when}${range}, ${ksh(a.total)} in all.`
+  else text = `You ${f.dir === 'in' ? 'received' : 'spent'} ${ksh(a.total)}${what ? ' on ' + what : ''} ${when}${range}, in ${a.count} transaction${a.count === 1 ? '' : 's'}${a.fees >= 1 ? `, plus ${ksh(a.fees)} in M-Pesa fees` : ''}.`
+  // Say when the data does not reach back to the start of the period.
+  const first = tx.length ? eatDay(tx[tx.length - 1].occurred_at) : null
+  const partial = r.from && first && first > r.from
+  return { text, partial: partial ? `Your M-Pesa data starts on ${fmtShort(first)}, so the days before that are not counted.` : null, filter: f, range: r, rows, analysis: a }
+}
+
+const fmtShort = iso => new Date(iso + 'T12:00:00+03:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: TZ })

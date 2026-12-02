@@ -7,7 +7,7 @@ import Icon from '../components/Icon.jsx'
 import { useStore } from '../store/useStore.js'
 import {
   useMoney, monthSummary, lastDay, dayRows, ndovuSince, ksh, eatDay, eatMonth, eatTime,
-  dayLabel, monthLabel, daysSince, MOVED,
+  dayLabel, monthLabel, daysSince, MOVED, PERIODS, periodRange, filterTx, analyze, answer,
 } from '../lib/money.js'
 
 const CAT_COLOR = {
@@ -63,8 +63,8 @@ function Categories({ sum, budget }) {
   </div>
 }
 
-function TxList({ rows }) {
-  return <div className="card cg-list">{rows.map(t => {
+function TxList({ rows, flat }) {
+  return <div className={(flat ? '' : 'card ') + 'cg-list'}>{rows.map(t => {
     const out = t.direction === 'out'
     return <div key={t.code} className="cg-li">
       <div>
@@ -77,6 +77,125 @@ function TxList({ rows }) {
       </div>
     </div>
   })}</div>
+}
+
+
+/* ---------------------------------------------------------------- ask -- */
+
+const short = iso => new Date(iso + 'T12:00:00+03:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' })
+
+const EXAMPLES = ['How much did I spend on fuel last week?', 'Food this month', 'Biggest spend in November', 'How much did I receive this month?']
+
+function Ask({ tx, onAnswer }) {
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState(null)
+  const ask = text => {
+    const t = (text ?? q).trim()
+    if (!t) return
+    setQ(t)
+    const r = answer(t, tx)
+    setRes(r)
+    onAnswer(r.filter)
+  }
+  return <div className="card cg-ask">
+    <form onSubmit={e => { e.preventDefault(); ask() }} className="cg-ask-row">
+      <Icon name="search" />
+      <input className="cg-ask-in" value={q} onChange={e => setQ(e.target.value)} placeholder="Ask: how much on fuel last week?" enterKeyHint="search" />
+      {q && <button type="button" className="cg-ask-x" aria-label="Clear" onClick={() => { setQ(''); setRes(null) }}><Icon name="xmark" /></button>}
+    </form>
+    {res ? <div className="cg-ask-a">
+      <p>{res.text}</p>
+      {res.partial && <p className="muted small">{res.partial}</p>}
+      {res.rows.length > 0 && <p className="muted small">The matching transactions are in Explore below.</p>}
+    </div> : <div className="cg-ask-ex">{EXAMPLES.map(e => <button key={e} type="button" onClick={() => ask(e)}>{e}</button>)}</div>}
+  </div>
+}
+
+/* ------------------------------------------------------------ explore -- */
+
+function Bars({ days }) {
+  const max = Math.max(1, ...days.map(d => d.amount))
+  const step = days.length > 14 ? Math.ceil(days.length / 7) : 1
+  return <div className="cg-xbars" role="img" aria-label="Spending per day">
+    {days.map((d, i) => <div key={d.d} className="cg-xbar" title={`${d.d}: ${ksh(d.amount)}`}>
+      <div className="cg-xbar-t"><div style={{ height: d.amount ? Math.max(3, (d.amount / max) * 100) + '%' : 0 }} /></div>
+      <span>{i % step === 0 ? new Date(d.d + 'T12:00:00+03:00').toLocaleDateString('en-KE', days.length > 8 ? { day: 'numeric' } : { weekday: 'narrow' }) : ''}</span>
+    </div>)}
+  </div>
+}
+
+function Explore({ tx, filter, setFilter }) {
+  const r = periodRange(filter.period)
+  const rows = useMemo(() => filterTx(tx, { from: r.from, to: r.to, categories: filter.categories, q: filter.q, dir: filter.dir, includeMoved: filter.categories.length > 0 }), [tx, filter, r.from, r.to])
+  const prevRows = useMemo(() => r.prev ? filterTx(tx, { ...r.prev, categories: filter.categories, q: filter.q, dir: filter.dir, includeMoved: filter.categories.length > 0 }) : [], [tx, filter, r.prev?.from])
+  const a = useMemo(() => analyze(rows, r), [rows, r.from, r.to])
+  const prevTotal = prevRows.reduce((s, t) => s + Number(t.amount), 0)
+  const first = tx.length ? eatDay(tx[tx.length - 1].occurred_at) : null
+  const prevKnown = r.prev && first && first <= r.prev.from
+  const change = prevKnown && prevTotal > 0 ? (a.total - prevTotal) / prevTotal : null
+  const cats = useMemo(() => [...new Set(tx.filter(t => !t.routing && (filter.dir === 'all' || t.direction === filter.dir)).map(t => t.category))].sort(), [tx, filter.dir])
+  const [showAll, setShowAll] = useState(false)
+  const set = patch => { setFilter({ ...filter, ...patch }); setShowAll(false) }
+  const toggleCat = c => set({ categories: filter.categories.includes(c) ? filter.categories.filter(x => x !== c) : [...filter.categories, c] })
+  const byDay = useMemo(() => {
+    const m = new Map()
+    for (const t of rows) { const d = eatDay(t.occurred_at); if (!m.has(d)) m.set(d, []); m.get(d).push(t) }
+    return [...m]
+  }, [rows])
+  const shown = showAll ? byDay : byDay.slice(0, 5)
+
+  return <div className="card cg-explore">
+    <div className="cg-card-h"><span>Explore</span><em>{r.from ? (r.from === r.to ? short(r.from) : `${short(r.from)} to ${short(r.to)}`) : 'All data'}</em></div>
+    <div className="cg-chiprow">{PERIODS.map(p => <button key={p.id} className={'cg-pill' + (filter.period === p.id ? ' on' : '')} onClick={() => set({ period: p.id })}>{p.label}</button>)}
+      {/^\d{4}-\d{2}$|^last-\d+$/.test(filter.period) && !PERIODS.some(p => p.id === filter.period) && <button className="cg-pill on">{r.label}</button>}
+    </div>
+    <div className="cg-filter-row">
+      <div className="cg-dir">
+        {[['out', 'Spent'], ['in', 'Received'], ['all', 'Both']].map(([k, l]) => <button key={k} className={filter.dir === k ? 'on' : ''} onClick={() => set({ dir: k, categories: [] })}>{l}</button>)}
+      </div>
+      <input className="input cg-search" value={filter.q} onChange={e => set({ q: e.target.value })} placeholder="Person or merchant" />
+    </div>
+    <div className="cg-chiprow">{cats.map(c => <button key={c} className={'cg-pill cat' + (filter.categories.includes(c) ? ' on' : '')} onClick={() => toggleCat(c)}>
+      <i style={{ background: colorOf(c) }} />{c}</button>)}
+      {(filter.categories.length > 0 || filter.q) && <button className="cg-pill clear" onClick={() => set({ categories: [], q: '' })}>Clear</button>}
+    </div>
+
+    <div className="cg-x-sum">
+      <div><b>{ksh(a.total)}</b><span>{filter.dir === 'in' ? 'received' : filter.dir === 'all' ? 'moved' : 'spent'}</span></div>
+      <div><b>{a.count}</b><span>transactions</span></div>
+      <div><b>{ksh(a.perDay)}</b><span>per day</span></div>
+    </div>
+    {change != null && <div className={'cg-x-cmp ' + (change > 0 ? 'up' : 'down')}>
+      <Icon name={change > 0 ? 'arrowUp' : 'arrowDown'} />{Math.abs(Math.round(change * 100))}% {change > 0 ? 'more' : 'less'} than the period before ({ksh(prevTotal)})
+    </div>}
+    {r.from && first > r.from && <div className="muted small cg-x-note">Data starts {dayLabel(first)}; earlier days are not counted.</div>}
+    {a.days.length > 1 && a.days.length <= 92 && <Bars days={a.days} />}
+
+    {a.categories.length > 1 && <>
+      <div className="cg-sub">By category</div>
+      <div className="cg-cats">{a.categories.map(c => <button key={c.category} className="cg-cat cg-cat-btn" onClick={() => toggleCat(c.category)}>
+        <div className="cg-cat-top"><span><i style={{ background: colorOf(c.category) }} />{c.category}</span><b>{ksh(c.amount)} <small>{Math.round((c.amount / a.total) * 100)}%</small></b></div>
+        <div className="cg-cat-bar"><div style={{ width: (c.amount / a.categories[0].amount) * 100 + '%', background: colorOf(c.category) }} /></div>
+      </button>)}</div>
+    </>}
+
+    {a.payees.length > 0 && <>
+      <div className="cg-sub">{filter.dir === 'in' ? 'Top sources' : 'Top payees'}</div>
+      <div className="cg-payees">{a.payees.slice(0, 5).map(p => <button key={p.name} className="cg-payee" onClick={() => set({ q: p.name.toLowerCase() })}>
+        <span>{p.name}</span><em>{p.count}×</em><b>{ksh(p.amount)}</b></button>)}</div>
+    </>}
+    {a.biggest && <div className="cg-x-big">Biggest: <b>{ksh(a.biggest.amount)}</b> {filter.dir === 'in' ? 'from' : 'to'} {a.biggest.counterparty}, {dayLabel(eatDay(a.biggest.occurred_at))}</div>}
+    {a.fees >= 1 && <div className="muted small">M-Pesa fees on these: {ksh(a.fees)}</div>}
+
+    <div className="cg-sub">Transactions</div>
+    {!rows.length ? <div className="cg-empty"><Icon name="search" /><span>Nothing matches.</span></div>
+    : <>{shown.map(([d, list]) => <div key={d} className="cg-xday">
+        <div className="cg-xday-h"><span>{dayLabel(d)}</span><b>{ksh(list.reduce((s, t) => s + Number(t.amount), 0))}</b></div>
+        <TxList rows={list} flat />
+      </div>)}
+      {byDay.length > shown.length && <button className="cg-link" onClick={() => setShowAll(true)}>Show all {byDay.length} days</button>}
+    </>}
+  </div>
 }
 
 function Investments({ statement, tx }) {
@@ -114,6 +233,7 @@ export default function Money() {
   const day = useMemo(() => lastDay(tx), [tx])
   const rows = day ? dayRows(tx, day) : []
   const yesterday = eatDay(Date.now() - 86400000)
+  const [filter, setFilter] = useState({ period: 'this-month', categories: [], q: '', dir: 'out' })
 
   const updated = run ? new Date(run.ran_at).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'short', hour: 'numeric', minute: '2-digit' }) : null
   const stale = run?.last_tx && daysSince(eatDay(run.last_tx)) > 2
@@ -132,12 +252,14 @@ export default function Money() {
       {months.length > 1 && <div className="cg-days">
         {months.map(m => <button key={m} className={'cg-day' + (m === ym ? ' on' : '')} onClick={() => setYm(m)}>{monthLabel(m).replace(/ \d{4}$/, '')}</button>)}
       </div>}
+      <Ask tx={tx} onAnswer={f => setFilter(f)} />
       <Budget sum={sum} budget={budget} />
       <Categories sum={sum} budget={budget} />
 
       <div className="cg-sect">{day === yesterday ? 'Yesterday' : day ? dayLabel(day) : 'Transactions'}{rows.length ? ` · ${ksh(rows.filter(t => t.direction === 'out' && !MOVED.has(t.category)).reduce((s, t) => s + Number(t.amount), 0))} spent` : ''}</div>
       {rows.length ? <TxList rows={rows} /> : <div className="card cg-empty"><Icon name="bowl" /><span>No transactions yet.</span></div>}
 
+      <Explore tx={tx} filter={filter} setFilter={setFilter} />
       <Investments statement={statement} tx={tx} />
       <p className="muted small cg-foot-note">ZIIDI transfers are routing between wallets and are left out of every total. Amounts in KSh.</p>
     </>}

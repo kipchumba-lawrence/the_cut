@@ -269,3 +269,60 @@ body { font-family: var(--font-ui) }
 .cg-stale.old { color: var(--mango); background: color-mix(in srgb, var(--mango) 10%, transparent); padding: 8px 10px; border-radius: 10px; line-height: 1.45 }
 .cg-banner { background: color-mix(in srgb, var(--mango) 14%, transparent); color: var(--mango); border-radius: 12px; padding: 10px 12px; font-size: var(--fs-footnote); margin-bottom: 12px }
 .cg-foot-note { margin: 18px 4px 0; line-height: 1.5 }
+
+/* --------------------------------------------------------- money: ask -- */
+.cg-ask { padding: 12px 14px }
+.cg-ask-row { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 0 10px }
+.cg-ask-row > .icn { color: var(--label-2); font-size: 18px; flex: none }
+.cg-ask-in { flex: 1; min-width: 0; border: 0; background: none; color: var(--label); font: inherit; font-size: 16px; padding: 12px 0; outline: none }
+.cg-ask-x { border: 0; background: none; color: var(--label-3); padding: 4px; display: grid; place-items: center; cursor: pointer }
+.cg-ask-a { margin-top: 12px }
+.cg-ask-a p { margin: 0 0 6px; line-height: 1.45 }
+.cg-ask-a p:first-child { font-family: var(--font-display); font-size: 1.12rem; font-weight: 600 }
+.cg-ask-ex { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 10px }
+.cg-ask-ex::-webkit-scrollbar { display: none }
+.cg-ask-ex button { flex: none; border: 1px dashed var(--sep); background: none; color: var(--label-2); font: inherit; font-size: var(--fs-footnote); padding: 7px 11px; border-radius: 99px; cursor: pointer; white-space: nowrap }
+
+/* ----------------------------------------------------- money: explore -- */
+.cg-chiprow { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 10px -2px 0; padding: 0 2px }
+.cg-chiprow::-webkit-scrollbar { display: none }
+.cg-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--sep); background: none; color: var(--label-2); font: inherit; font-size: var(--fs-footnote); font-weight: 500; padding: 7px 12px; border-radius: 99px; cursor: pointer; white-space: nowrap }
+.cg-pill.on { background: var(--acc); border-color: var(--acc); color: var(--on-acc) }
+.cg-pill.cat i { width: 7px; height: 7px; border-radius: 2px; display: inline-block }
+.cg-pill.cat.on { background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--label); border-color: var(--acc) }
+.cg-pill.clear { border-style: dashed; color: var(--mango) }
+.cg-filter-row { display: flex; gap: 8px; margin-top: 10px; align-items: center }
+.cg-dir { display: flex; background: var(--surface-2); border-radius: 10px; padding: 2px; flex: none }
+.cg-dir button { border: 0; background: none; color: var(--label-2); font: inherit; font-size: var(--fs-footnote); padding: 7px 10px; border-radius: 8px; cursor: pointer }
+.cg-dir button.on { background: var(--surface-3); color: var(--label) }
+.cg-search { flex: 1; min-width: 0; padding: 9px 12px; font-size: 15px }
+.cg-x-sum { display: grid; grid-template-columns: 1.3fr .8fr 1fr; gap: 8px; margin-top: 16px }
+.cg-x-sum div { display: flex; flex-direction: column; min-width: 0 }
+.cg-x-sum b { font-family: var(--font-display); font-size: 1.3rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cg-x-sum div:first-child b { font-size: 1.6rem; color: var(--acc-ink) }
+.cg-x-sum span { font-size: 11px; color: var(--label-2) }
+.cg-x-cmp { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: var(--fs-footnote); padding: 5px 10px; border-radius: 99px }
+.cg-x-cmp .icn { font-size: 13px }
+.cg-x-cmp.up { color: var(--mango); background: color-mix(in srgb, var(--mango) 12%, transparent) }
+.cg-x-cmp.down { color: var(--acc-ink); background: color-mix(in srgb, var(--acc) 12%, transparent) }
+.cg-x-note { margin-top: 8px }
+.cg-xbars { display: flex; gap: 3px; height: 90px; align-items: flex-end; margin-top: 14px }
+.cg-xbar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; height: 100%; gap: 4px }
+.cg-xbar-t { flex: 1; width: 100%; display: flex; align-items: flex-end; border-radius: 4px; background: color-mix(in srgb, var(--surface-3) 40%, transparent) }
+.cg-xbar-t > div { width: 100%; background: var(--acc); border-radius: 4px }
+.cg-xbar span { font-size: 9.5px; color: var(--label-3); height: 12px }
+.cg-cat-btn { display: block; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer }
+.cg-cat-top b small { font-family: var(--font-ui); font-weight: 400; color: var(--label-3); font-size: 11px; margin-inline-start: 4px }
+.cg-payees { display: flex; flex-direction: column }
+.cg-payee { display: flex; align-items: baseline; gap: 8px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--sep-op); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer }
+.cg-payee:last-child { border-bottom: 0 }
+.cg-payee span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-subhead) }
+.cg-payee em { font-style: normal; color: var(--label-3); font-size: var(--fs-caption) }
+.cg-payee b { font-variant-numeric: tabular-nums; font-weight: 600 }
+.cg-x-big { margin-top: 12px; font-size: var(--fs-footnote); color: var(--label-2) }
+.cg-x-big b { color: var(--label) }
+.cg-xday { margin-top: 6px }
+.cg-xday-h { display: flex; justify-content: space-between; font-size: var(--fs-caption); color: var(--label-2); text-transform: uppercase; letter-spacing: .05em; padding: 10px 0 2px; border-top: 1px solid var(--sep-op) }
+.cg-xday .cg-list { padding: 0 }
+.cg-xday .cg-li { padding: 10px 0 }
+.cg-explore .cg-empty { padding: 18px }

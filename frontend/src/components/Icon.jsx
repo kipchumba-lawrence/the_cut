@@ -31,6 +31,8 @@ const P = {
   figureStrength: <><circle cx="12" cy="5.2" r="2" /><path d="M12 8.4v5.6M12 14 9.2 20.5M12 14l2.8 6.5M8 10.6h8M5.4 9.1v3M18.6 9.1v3" /></>,
   scale: <><rect x="3.4" y="4.4" width="17.2" height="16.2" rx="3.4" /><path d="M8.3 9.2a3.9 3.9 0 0 1 7.4 0" /><path d="M12 9.2v2.5M8.9 16.2h6.2" /></>,
   flame: <path d="M12 20.4c3.2 0 5.4-2.1 5.4-5.1 0-3.9-3.4-5.6-2.6-9.8-2.5.8-4 2.9-4 5.1 0 1-.5 1.6-1.2 1.6-.8 0-1.2-.7-1.2-1.8-1.1 1.2-1.8 2.9-1.8 4.9 0 3 2.2 5.1 5.4 5.1Z" />,
+  // the_cut: search (Money → Ask)
+  search: <><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.6 15.6 4.8 4.8" /></>,
   // the_cut: money (a wallet)
   wallet: <><path d="M4.2 7.2h14.4a1.8 1.8 0 0 1 1.8 1.8v9.6a1.8 1.8 0 0 1-1.8 1.8H5.4a1.8 1.8 0 0 1-1.8-1.8V6a2.4 2.4 0 0 1 2.4-2.4h10.8v3.6" /><path d="M20.4 12h-3.6a1.8 1.8 0 0 0 0 3.6h3.6" /></>,
   // CutGym: nutrition (a fork and knife; a bowl for a meal)
