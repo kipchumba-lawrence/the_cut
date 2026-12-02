@@ -42,6 +42,11 @@ export async function signUp(name, email, password) {
     options: { data: { name: String(name || '').trim() }, emailRedirectTo: window.location.origin },
   })
   if (error) throw fail(error.message, 'signup', error.status || 400)
+  // An e-mail that already has an account: Supabase answers OK but sends nothing (so it does not
+  // reveal who is registered), with no identities on the returned user.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw fail('This e-mail already has an account. Use Sign in instead (or Forgot password).', 'exists', 409)
+  }
   // With "Confirm email" on in Supabase Auth there is no session until the link is opened.
   if (!data.session) throw fail('Check your inbox: we sent you a link to confirm your e-mail, then sign in.', 'confirm-email', 200)
   return publicUser(data.user)
