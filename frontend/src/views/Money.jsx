@@ -7,7 +7,7 @@ import Icon from '../components/Icon.jsx'
 import { useStore } from '../store/useStore.js'
 import {
   useMoney, monthSummary, lastDay, dayRows, ndovuSince, ksh, eatDay, eatMonth, eatTime,
-  dayLabel, monthLabel, daysSince, MOVED, PERIODS, periodRange, filterTx, analyze, answer,
+  dayLabel, monthLabel, daysSince, MOVED, PERIODS, periodRange, filterTx, analyze, answer, askAI,
 } from '../lib/money.js'
 
 const CAT_COLOR = {
@@ -84,31 +84,55 @@ function TxList({ rows, flat }) {
 
 const short = iso => new Date(iso + 'T12:00:00+03:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' })
 
-const EXAMPLES = ['How much did I spend on fuel last week?', 'Food this month', 'Biggest spend in November', 'How much did I receive this month?']
+const EXAMPLES = ['How much did I save this month?', 'How much did I spend on fuel last week?', 'Where is most of my money going?', 'Am I on track with my budget?']
 
 function Ask({ tx, onAnswer }) {
   const [q, setQ] = useState('')
-  const [res, setRes] = useState(null)
-  const ask = text => {
+  const [thread, setThread] = useState([])     // [{role:'user'|'assistant', content, local?, partial?, pending?}]
+  const [busy, setBusy] = useState(false)
+  const ask = async text => {
     const t = (text ?? q).trim()
-    if (!t) return
-    setQ(t)
-    const r = answer(t, tx)
-    setRes(r)
-    onAnswer(r.filter)
+    if (!t || busy) return
+    setQ('')
+    // The app's own reading of the question sets Explore at once; the AI answer follows.
+    const local = answer(t, tx)
+    onAnswer(local.filter)
+    const history = thread.filter(m => !m.pending).map(({ role, content }) => ({ role, content }))
+    setThread(th => [...th, { role: 'user', content: t }, { role: 'assistant', content: '', pending: true }])
+    setBusy(true)
+    const r = await askAI(t, history)
+    setBusy(false)
+    setThread(th => {
+      const out = th.slice(0, -1)
+      if (r.answer) out.push({ role: 'assistant', content: r.answer })
+      else out.push({ role: 'assistant', content: local.text, local: true, partial: local.partial, note: r.code === 'no-ai' ? null : r.error })
+      return out
+    })
   }
   return <div className="card cg-ask">
+    {thread.length > 0 && <div className="cg-thread">
+      {thread.map((m, i) => <div key={i} className={'cg-msg-b ' + m.role}>
+        {m.pending ? <span className="cg-dots"><i /><i /><i /></span> : <Lines text={m.content} />}
+        {m.partial && <p className="muted small">{m.partial}</p>}
+        {m.note && <p className="muted small">{m.note} This answer is the app's own quick count.</p>}
+      </div>)}
+    </div>}
     <form onSubmit={e => { e.preventDefault(); ask() }} className="cg-ask-row">
-      <Icon name="search" />
-      <input className="cg-ask-in" value={q} onChange={e => setQ(e.target.value)} placeholder="Ask: how much on fuel last week?" enterKeyHint="search" />
-      {q && <button type="button" className="cg-ask-x" aria-label="Clear" onClick={() => { setQ(''); setRes(null) }}><Icon name="xmark" /></button>}
+      <Icon name="sparkles" />
+      <input className="cg-ask-in" value={q} onChange={e => setQ(e.target.value)} placeholder={thread.length ? 'Ask a follow-up' : 'Ask about your money'} enterKeyHint="send" />
+      {thread.length > 0 && !q && <button type="button" className="cg-ask-x" aria-label="New conversation" onClick={() => setThread([])}><Icon name="xmark" /></button>}
     </form>
-    {res ? <div className="cg-ask-a">
-      <p>{res.text}</p>
-      {res.partial && <p className="muted small">{res.partial}</p>}
-      {res.rows.length > 0 && <p className="muted small">The matching transactions are in Explore below.</p>}
-    </div> : <div className="cg-ask-ex">{EXAMPLES.map(e => <button key={e} type="button" onClick={() => ask(e)}>{e}</button>)}</div>}
+    {!thread.length && <div className="cg-ask-ex">{EXAMPLES.map(e => <button key={e} type="button" onClick={() => ask(e)}>{e}</button>)}</div>}
   </div>
+}
+
+// Plain text with "- " bullets and **bold**, as the model writes it.
+function Lines({ text }) {
+  const parts = String(text).split(/\n+/).filter(Boolean)
+  const bold = s => s.split(/\*\*(.+?)\*\*/g).map((x, i) => i % 2 ? <b key={i}>{x}</b> : x)
+  return <>{parts.map((l, i) => /^\s*[-*•]\s+/.test(l)
+    ? <div key={i} className="cg-bul">{bold(l.replace(/^\s*[-*•]\s+/, ''))}</div>
+    : <p key={i}>{bold(l)}</p>)}</>
 }
 
 /* ------------------------------------------------------------ explore -- */

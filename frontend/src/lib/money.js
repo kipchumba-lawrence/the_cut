@@ -247,3 +247,28 @@ export function answer(question, tx, now = Date.now()) {
 }
 
 const fmtShort = iso => new Date(iso + 'T12:00:00+03:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: TZ })
+
+/* --------------------------------------------------------------- ask AI -- */
+
+/**
+ * Ask the AI (supabase/functions/ask) about the signed-in user's money. Resolves to
+ * {answer} or {error, code}; code 'no-ai' means no AI key is set up, so callers fall back
+ * to answer() above.
+ */
+export async function askAI(question, history = []) {
+  const { SUPABASE_URL, SUPABASE_ANON_KEY, accessToken } = await import('./supabase.js')
+  const token = await accessToken()
+  if (!token) return { error: 'Sign in to ask about your money.', code: 'auth' }
+  try {
+    const res = await fetch(SUPABASE_URL + '/functions/v1/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ question, history }),
+    })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) return { error: j.error || 'The assistant is not available.', code: j.code || String(res.status) }
+    return { answer: j.answer }
+  } catch {
+    return { error: 'No connection.', code: 'network' }
+  }
+}
