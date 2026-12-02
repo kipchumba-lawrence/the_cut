@@ -14,6 +14,11 @@ A gym, meals and body-weight app for running a cut, built on
   plan of oven dinners and breakfasts, recipes, and one-tap "Log it" from the plan.
 - **Your cut on Home**: calories left, protein, last weigh-in vs. goal, weekly trend with an
   estimate of when you hit the goal, a 7-day calorie chart and quick actions.
+- **Money tab**: M-Pesa spending this month by category against the budget sheet, yesterday's
+  transactions, and the Ndovu investments card. A scheduled task reads the daily Finance Payload
+  e-mail each morning and calls `public.money_ingest()` (supabase/migrations), which parses the SMS,
+  strips ZIIDI routing, categorises by `public.money_rules` and inserts by transaction code, so a
+  rerun never doubles anything. The app only reads.
 - **New look**: warm dark theme, Fraunces + Space Grotesk, moss and mango accents, floating tab bar.
 
 Everything else is openGym: routines, guided workouts, rest timer, progression, muscle map,

@@ -231,3 +231,41 @@ body { font-family: var(--font-ui) }
 .cg-login-card .input:focus { border-color: var(--acc-line) }
 .cg-seg-btn.on { background: var(--surface-3) }
 .cg-logo svg path { stroke-width: 4.2 }
+
+/* --------------------------------------------------------------- money -- */
+.cg-money-hero { display: block }
+.cg-mh-top { display: flex; justify-content: space-between; align-items: center }
+.cg-mh-of { font-size: var(--fs-footnote); color: var(--label-2) }
+.cg-mh-num { font-family: var(--font-display); font-size: 2.4rem; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 12px; font-variant-numeric: tabular-nums }
+.cg-mbar { height: 10px; border-radius: 99px; background: var(--surface-3); overflow: hidden }
+.cg-mbar > div { height: 100%; border-radius: inherit; background: var(--acc); transition: width .6s var(--ease) }
+.cg-mbar.warn > div { background: var(--mango) }
+.cg-mbar.over > div { background: var(--red) }
+.cg-mh-row { display: flex; justify-content: space-between; margin-top: 8px; font-size: var(--fs-footnote); color: var(--label-2) }
+.cg-mh-row .neg { color: var(--red); font-weight: 600 }
+.cg-mh-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sep-op) }
+.cg-mh-mini div { display: flex; flex-direction: column; min-width: 0 }
+.cg-mh-mini b { font-family: var(--font-display); font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cg-mh-mini span { font-size: 11px; color: var(--label-2) }
+.cg-cats { display: flex; flex-direction: column; gap: 12px }
+.cg-cat-top { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-subhead); margin-bottom: 6px }
+.cg-cat-top span { display: inline-flex; align-items: center; gap: 8px }
+.cg-cat-top i { width: 8px; height: 8px; border-radius: 3px; display: inline-block }
+.cg-cat-top b { font-variant-numeric: tabular-nums; font-weight: 600 }
+.cg-cat-bar { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--surface-3) 60%, transparent); overflow: hidden }
+.cg-cat-bar > div { height: 100%; border-radius: inherit; transition: width .6s var(--ease) }
+.cg-moved { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--sep-op) }
+.cg-moved-row { display: flex; justify-content: space-between; font-size: var(--fs-subhead); padding: 4px 0; color: var(--label-2) }
+.cg-moved-row b { color: var(--label); font-weight: 600; font-variant-numeric: tabular-nums }
+.cg-in { color: var(--acc-ink) }
+.cg-li-t .muted { font-size: var(--fs-footnote) }
+.cg-invest .cg-inv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.cg-inv-row div { display: flex; flex-direction: column }
+.cg-inv-row b { font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums }
+.cg-inv-row span { font-size: var(--fs-caption); color: var(--label-2) }
+.cg-inv-dep { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: var(--fs-footnote); color: var(--acc-ink) }
+.cg-inv-dep .icn { font-size: 14px; flex: none }
+.cg-stale { margin-top: 12px; font-size: var(--fs-caption); color: var(--label-2) }
+.cg-stale.old { color: var(--mango); background: color-mix(in srgb, var(--mango) 10%, transparent); padding: 8px 10px; border-radius: 10px; line-height: 1.45 }
+.cg-banner { background: color-mix(in srgb, var(--mango) 14%, transparent); color: var(--mango); border-radius: 12px; padding: 10px 12px; font-size: var(--fs-footnote); margin-bottom: 12px }
+.cg-foot-note { margin: 18px 4px 0; line-height: 1.5 }
