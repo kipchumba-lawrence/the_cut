@@ -1,4 +1,4 @@
-// CutGym nutrition: the meal plan and recipes from the Cut Plan app, the food log, and the
+// CutGym nutrition: the meal plan, recipes and shopping list from the Cut Plan app, the food log, and the
 // daily targets. Signed in, the log and targets live in Supabase (nutrition_logs,
 // nutrition_settings, row-level security per user); as a guest they stay in this browser.
 import { create } from 'zustand'
@@ -11,36 +11,40 @@ export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 export const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
 export const todayKey = () => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()]
 
+// Breakfast is the same every day: 5 eggs, 1 orange and black coffee.
 export const BREAKFASTS = {
-  muesli: { id: 'b-muesli', name: '4 eggs + muesli + yoghurt', detail: '4 eggs, boiled or poached, 30 g no-sugar muesli, 100 g plain yoghurt. Black tea or coffee, no sugar.', kcal: 450, protein: 34 },
-  porridge: { id: 'b-porridge', name: '4 eggs + wimbi porridge', detail: '4 eggs, boiled or poached, 1 cup wimbi porridge made with water, 1 tsp sugar at most.', kcal: 430, protein: 30 },
+  eggs: { id: 'b-eggs', name: '5 eggs + 1 orange + black coffee', detail: '5 eggs, boiled, poached or scrambled with little oil, 1 orange and black coffee, no sugar.', kcal: 450, protein: 32 },
 }
-export const BREAKFAST_BY_DAY = { mon: 'muesli', tue: 'porridge', wed: 'muesli', thu: 'porridge', fri: 'muesli', sat: 'porridge', sun: 'muesli' }
+export const BREAKFAST_BY_DAY = { mon: 'eggs', tue: 'eggs', wed: 'eggs', thu: 'eggs', fri: 'eggs', sat: 'eggs', sun: 'eggs' }
 
-// Oven dinners: one per day, Sunday cooks a double batch for Monday.
+// Oven dinners: one per day, the one cooked meal of the day (no lunch, no double batch).
+// From the 7-Day Kenyan Oven Meal Plan (Cut), revised 17 Dec 2026: 250 g meat (or 4 skinless
+// drumsticks), starch about halved.
 export const RECIPES = [
-  { id: 'r-lemon-chicken', day: ['mon', 'sun'], name: 'Lemon-garlic chicken tray + waru', kcal: 750, protein: 62, mins: 35, temp: 200,
-    ingredients: ['250 g chicken breast', '250 g waru (potatoes), skin on', '1 hoho (bell pepper)', '1 onion', '1 lemon, juice', '3 garlic cloves', '1 tsp paprika', 'Salt', '1 tsp oil'],
-    steps: ['Heat the oven to 200 °C.', 'Marinate the chicken in lemon, garlic, paprika and salt for 10 minutes or more.', 'Cut the waru into wedges, the hoho and onion into chunks. Toss everything with 1 tsp oil on one tray.', 'Roast 35 minutes, turning once, until the chicken is cooked through.'],
-    note: 'On Sunday, cook a double batch for Monday.' },
-  { id: 'r-beef-kebabs', day: ['tue'], name: 'Oven beef kebabs + rice', kcal: 750, protein: 55, mins: 18, temp: 220,
-    ingredients: ['200 g lean beef cubes', '1 hoho', '1 onion', '2 carrots', '1 cup cooked rice', 'Salt, pepper, garlic', '1 tsp oil'],
-    steps: ['Heat the oven to 220 °C.', 'Thread beef, hoho and onion onto skewers. Season.', 'Roast the skewers with sliced carrots 15–18 minutes, turning once.', 'Serve with the rice.'] },
-  { id: 'r-paprika-thighs', day: ['wed'], name: 'Paprika chicken thighs + ugali', kcal: 750, protein: 58, mins: 40, temp: 200,
-    ingredients: ['250 g skinless chicken thighs', '1 tsp paprika', '2 garlic cloves', 'Fist-size ugali', '1 bunch sukuma wiki', 'Salt'],
-    steps: ['Heat the oven to 200 °C.', 'Rub the thighs with paprika, garlic and salt.', 'Roast 35–40 minutes.', 'Serve with ugali and sukuma wiki.'] },
-  { id: 'r-oven-fish', day: ['thu'], name: 'Oven fish fillet + sukuma + ugali', kcal: 700, protein: 56, mins: 20, temp: 200,
-    ingredients: ['250 g tilapia fillets', '1 lemon', '2 garlic cloves', 'Thumb of ginger', 'Dhania (coriander)', 'Fist-size ugali', '1 bunch sukuma wiki'],
-    steps: ['Heat the oven to 200 °C.', 'Lay the fillets on a tray with lemon, garlic, ginger and dhania.', 'Bake 15–20 minutes until the fish flakes.', 'Serve with ugali and sukuma wiki.'] },
-  { id: 'r-bbq-drumsticks', day: ['fri'], name: 'BBQ drumsticks + roast waru', kcal: 780, protein: 54, mins: 40, temp: 200,
-    ingredients: ['4 chicken drumsticks, skin off', 'BBQ spice', '1 tbsp soy sauce', '250 g waru wedges', '2 carrots', '1 tsp oil'],
-    steps: ['Heat the oven to 200 °C.', 'Rub the drumsticks with BBQ spice and a little soy.', 'Toss the waru and carrots with 1 tsp oil.', 'Roast everything 40 minutes, turning halfway.'] },
-  { id: 'r-roast-thighs', day: ['sat'], name: 'Roast chicken thighs + potatoes', kcal: 750, protein: 58, mins: 40, temp: 200,
-    ingredients: ['250 g skinless chicken thighs', '200 g potatoes', '2 carrots', '¼ cabbage', 'Salt, pepper, garlic', '1 tsp oil'],
-    steps: ['Heat the oven to 200 °C.', 'Season the thighs. Cut the potatoes, carrots and cabbage.', 'Roast together 40 minutes.'] },
-  { id: 'r-protein-cake', day: [], name: 'Oat protein mug cake', kcal: 280, protein: 30, mins: 25, temp: 180, snack: true,
-    ingredients: ['40 g oats, blended', '1 scoop whey (30 g)', '1 egg', '100 g plain yoghurt', '½ tsp baking powder', 'Cinnamon'],
-    steps: ['Heat the oven to 180 °C.', 'Mix everything into a thick batter.', 'Bake in a small dish 20–25 minutes.'] },
+  { id: 'r-lemon-chicken', day: ['mon'], name: 'Garlic-lemon chicken + roast waru', side: 'Roast waru, kachumbari', kcal: 530, protein: 58, mins: 40, temp: 220,
+    ingredients: ['250 g skinless chicken breast', '150 g waru (potatoes) in wedges', '2 tsp oil', '2 garlic cloves', '½ lemon', '1 tsp paprika', 'Salt, pepper', 'Kachumbari: 1 tomato, ½ onion, dhania, lemon'],
+    steps: ['Marinate the chicken in garlic, lemon, paprika, salt and pepper for 30 minutes.', 'Toss the potatoes in 1 tsp oil and salt. Roast at 220 °C for 15 minutes.', 'Add the chicken, brushed with the last 1 tsp oil. Roast 20–25 minutes more, turning once.', 'Serve with fresh kachumbari.'] },
+  { id: 'r-beef-choma', day: ['tue'], name: 'Oven beef choma + ugali', side: 'Ugali, roasted cabbage', kcal: 590, protein: 55, mins: 20, temp: 230,
+    ingredients: ['250 g lean beef (topside), sliced thick', '¼ head cabbage in wedges', '2 tsp oil', '2 garlic cloves', '1 tsp grated ginger', '½ tsp black pepper', 'Salt', '125 g cooked ugali (a fist-sized piece)'],
+    steps: ['Rub the beef with garlic, ginger, pepper and salt. Rest 30 minutes.', 'Heat the oven to 230 °C (grill setting if you have one). Toss the cabbage in 1 tsp oil and salt on a tray.', 'Brush the beef with 1 tsp oil and grill on the top rack 8–10 minutes each side.', 'Rest the beef 5 minutes, slice, and serve with the ugali and cabbage.'] },
+  { id: 'r-lemon-drumsticks', day: ['wed'], name: 'Lemon-pepper drumsticks + rice', side: 'Rice, roasted hoho and carrots', kcal: 630, protein: 54, mins: 35, temp: 220,
+    ingredients: ['4 chicken drumsticks, skin pulled off', '1 hoho and 1 carrot, sliced', '2 tsp oil', '1 lemon, zest and juice', '1 tsp crushed black pepper', '3 garlic cloves', 'Salt', '½ cup cooked rice'],
+    steps: ['Slash the drumsticks and rub with lemon zest and juice, pepper, garlic and salt. Rest 30 minutes.', 'Toss the hoho and carrot in 1 tsp oil and salt on a tray.', 'Brush the drumsticks with 1 tsp oil and set them on a rack above the vegetables.', 'Grill at 220 °C for 30–35 minutes, turning once, until charred and cooked through. Serve with the rice.'] },
+  { id: 'r-mince-kofta', day: ['thu'], name: 'Oven beef mince kofta + roast waru', side: 'Roast waru, kachumbari', kcal: 585, protein: 50, mins: 33, temp: 220,
+    ingredients: ['250 g lean beef mince', '½ onion, grated', '2 garlic cloves', '1 tsp ginger', '1 tsp mchuzi mix or curry powder', 'Dhania', 'Salt', '150 g waru (potatoes) in wedges', '1 tsp oil', 'Kachumbari'],
+    steps: ['Mix the mince with the onion, garlic, ginger, spice, dhania and salt. Shape into 6–8 sausage-shaped kofta.', 'Toss the potatoes in 1 tsp oil and salt. Roast at 220 °C for 15 minutes.', 'Put the kofta on a rack above the potatoes. Roast 15–18 minutes, turning once, until browned and cooked through. The mince needs no extra oil.', 'Serve with kachumbari.'] },
+  { id: 'r-mshikaki', day: ['fri'], name: 'Oven mshikaki + roast waru', side: 'Roast waru, kachumbari', kcal: 585, protein: 55, mins: 30, temp: 220,
+    ingredients: ['250 g lean beef cubes', '½ hoho and ½ onion in chunks', '1 tsp oil', '1 tsp mchuzi mix or curry powder', '2 garlic cloves', '½ lemon', 'Salt', '150 g waru (potatoes) in wedges', 'Kachumbari'],
+    steps: ['Marinate the beef in the spice, garlic, lemon and salt for at least 1 hour.', 'Thread onto skewers, alternating with hoho and onion. Soak wooden skewers in water first.', 'Roast the potato wedges at 220 °C for 15 minutes, then add the skewers on a rack above them.', 'Grill 12–15 minutes, turning once, until charred at the edges.'] },
+  { id: 'r-masala-drumsticks', day: ['sat'], name: 'Masala drumsticks + roast waru', side: 'Roast waru, cabbage', kcal: 625, protein: 52, mins: 40, temp: 200,
+    ingredients: ['4 chicken drumsticks, skin pulled off (about 400 g with bone)', '150 g waru (potatoes) in chunks', '¼ cabbage', '2 tsp oil', '1 tsp garam masala', '½ tsp turmeric', '2 garlic cloves', '1 tsp ginger', 'Lemon', 'Salt'],
+    steps: ['Slash the drumsticks and rub with masala, turmeric, garlic, ginger, lemon and salt. Rest 30 minutes.', 'Toss the potatoes and cabbage wedges in 1 tsp oil and salt.', 'Put everything on one tray, brush the chicken with the last 1 tsp oil, and roast at 200 °C for 35–40 minutes, turning once.'] },
+  { id: 'r-chicken-tikka', day: ['sun'], name: 'Chicken tikka + rice', side: 'Rice, kachumbari', kcal: 500, protein: 60, mins: 20, temp: 220,
+    ingredients: ['250 g chicken breast in chunks', '100 g plain yoghurt', '1 tsp each garam masala and paprika', '½ tsp turmeric', '2 garlic cloves', '1 tsp ginger', 'Lemon', 'Salt', '1 tsp oil', '½ cup cooked rice', 'Kachumbari'],
+    steps: ['Mix the yoghurt with all the spices, garlic, ginger, lemon and salt. Coat the chicken and marinate 1 hour or overnight.', 'Thread onto skewers or spread on a lined tray. Drizzle with the oil.', 'Roast at 220 °C for 18–20 minutes until charred at the edges.', 'Serve over the rice with kachumbari.'] },
+  { id: 'r-protein-shake', day: [], name: 'Protein shake (gym days)', kcal: 120, protein: 25, snack: true,
+    ingredients: ['1 scoop whey (about 30 g)', 'Water'],
+    steps: ['Shake the whey with water.', 'Only on gym days, to bring protein closer to 120 g. No snack on other days.'] },
 ]
 
 export const dinnerFor = day => RECIPES.find(r => r.day.includes(day))
@@ -51,18 +55,29 @@ export const planTotal = day => {
 }
 
 export const PLAN_RULES = [
+  'One cooked meal a day: dinner. No lunch.',
+  'Breakfast every day: 5 eggs, 1 orange, black coffee.',
+  'About 1,000–1,100 kcal and 85–90 g protein a day.',
+  'Gym days: a protein shake if you want one (about 120 kcal, 25 g protein).',
   'Drink 2–3 L of water every day.',
-  'Oven at 200 °C unless the recipe says otherwise.',
-  'At most 1 tsp oil per tray: toss, don’t pour.',
-  'Weigh meat and starch raw.',
-  'Calories are estimates.',
+  '1–2 tsp oil per tray: toss, never pour.',
+  'Ugali and rice on the stove; everything else in the oven.',
+  'Weigh meat and starch raw. Calories are estimates.',
+]
+
+// The week's shopping: one cooked meal a day plus breakfast.
+export const SHOPPING = [
+  { group: 'Protein', items: ['Skinless chicken breast — 500 g', 'Chicken drumsticks — 8', 'Lean beef (sirloin or topside) — 500 g', 'Lean beef mince — 250 g', 'Eggs — 35 (1 tray plus 5)', 'Plain yoghurt — 100 ml, for Sunday’s marinade'] },
+  { group: 'Starch', items: ['Potatoes (waru) — about 600 g', 'Rice — about 150 g', 'Oranges — 7', 'Maize flour for ugali — 1 kg packet, if you’re out'] },
+  { group: 'Vegetables and fresh herbs', items: ['Cabbage — 1 small head', 'Hoho — 2', 'Carrot — 1', 'Onions — 4', 'Tomatoes — 4', 'Lemons — 6', 'Garlic — 2 heads', 'Ginger — 1 thumb-sized piece', 'Dhania — 1 bunch'] },
+  { group: 'Spices and kitchen items', items: ['Paprika', 'Black pepper', 'Garam masala', 'Turmeric', 'Mchuzi mix or curry powder', 'Skewers', 'Foil'] },
 ]
 
 export const MEAL_TAGS = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 
 /* ----------------------------------------------------------------- storage -- */
 
-export const DEFAULT_SETTINGS = { target_kcal: 1200, target_protein: 120 }
+export const DEFAULT_SETTINGS = { target_kcal: 1100, target_protein: 90 }
 const LOCAL_LOG = 'cutgym_food_log'
 const LOCAL_SET = 'cutgym_food_settings'
 const readLocal = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }

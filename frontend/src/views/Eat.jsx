@@ -1,4 +1,5 @@
-// CutGym → Eat: today's food against the targets, the weekly meal plan and the oven recipes,
+// CutGym → Eat: today's food against the targets, the weekly meal plan, the oven recipes and the
+// week's shopping list,
 // brought over from the Cut Plan app (lib/nutrition.js).
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -8,7 +9,7 @@ import Icon from '../components/Icon.jsx'
 import { todayISO } from '../lib/format.js'
 import {
   useNutrition, dayTotals, lastDays, todayKey, DAY_KEYS, DAY_NAMES, breakfastFor, dinnerFor, planTotal,
-  RECIPES, PLAN_RULES, MEAL_TAGS,
+  RECIPES, PLAN_RULES, MEAL_TAGS, SHOPPING,
 } from '../lib/nutrition.js'
 
 const toast = m => useUI.getState().toast(m)
@@ -179,7 +180,7 @@ function Menu() {
     {[{ tag: 'Breakfast', m: b }, { tag: 'Oven dinner', m: d }].map(({ tag, m }) => m && <div key={tag} className="card cg-meal">
       <div className="cg-meal-top"><span className="cg-tag">{tag}</span><em>{m.kcal} kcal</em></div>
       <div className="cg-meal-name">{m.name}</div>
-      <div className="muted small">{m.detail || m.note || `${m.temp} °C · ${m.mins} min`}</div>
+      <div className="muted small">{m.detail || [m.side, m.temp && `${m.temp} °C · ${m.mins} min`].filter(Boolean).join(' · ')}</div>
       <div className="cg-meal-act">
         <Button size="sm" variant="tinted" icon="plus" onClick={() => openLogMeal({ description: m.name, kcal: m.kcal, protein: m.protein, meal_tag: tag === 'Breakfast' ? 'Breakfast' : 'Dinner' })}>Log it</Button>
       </div>
@@ -197,7 +198,7 @@ function Recipes() {
         <button className="cg-recipe-h" onClick={() => setOpen(on ? null : r.id)} aria-expanded={on}>
           <div>
             <div className="cg-meal-name">{r.name}</div>
-            <div className="cg-pills"><span>{r.kcal} kcal</span><span>{r.protein} g protein</span><span>{r.temp} °C · {r.mins} min</span>
+            <div className="cg-pills"><span>{r.kcal} kcal</span><span>{r.protein} g protein</span>{r.temp && <span>{r.temp} °C · {r.mins} min</span>}
               {r.day.length > 0 && <span>{r.day.map(k => DAY_NAMES[k].slice(0, 3)).join(', ')}</span>}{r.snack && <span>Snack</span>}</div>
           </div>
           <Icon name={on ? 'chevronUp' : 'chevronDown'} className="chev" />
@@ -205,6 +206,7 @@ function Recipes() {
         {on && <div className="cg-recipe-b">
           <div className="cg-sub">Ingredients</div>
           <ul>{r.ingredients.map(i => <li key={i}>{i}</li>)}</ul>
+          {r.side && <p className="muted small">Serve with: {r.side}</p>}
           <div className="cg-sub">Method</div>
           <ol>{r.steps.map(s => <li key={s}>{s}</li>)}</ol>
           {r.note && <p className="muted small">{r.note}</p>}
@@ -212,6 +214,25 @@ function Recipes() {
         </div>}
       </div>
     })}
+  </>
+}
+
+const SHOP_KEY = 'cutgym_shop_checked'
+
+function Shop() {
+  const [got, setGot] = useState(() => { try { return JSON.parse(localStorage.getItem(SHOP_KEY)) || [] } catch { return [] } })
+  const save = next => { setGot(next); try { localStorage.setItem(SHOP_KEY, JSON.stringify(next)) } catch { /* full or blocked */ } }
+  const toggle = item => save(got.includes(item) ? got.filter(x => x !== item) : [...got, item])
+  return <>
+    <p className="muted small">For the week: one cooked meal a day plus breakfast.</p>
+    {SHOPPING.map(g => <div key={g.group}>
+      <div className="cg-sect">{g.group}</div>
+      <div className="card cg-list">{g.items.map(item => <label key={item} className="cg-li" style={{ cursor: 'pointer' }}>
+        <input type="checkbox" checked={got.includes(item)} onChange={() => toggle(item)} />
+        <div className="cg-li-t" style={{ flex: 1, textDecoration: got.includes(item) ? 'line-through' : 'none', opacity: got.includes(item) ? 0.6 : 1 }}>{item}</div>
+      </label>)}</div>
+    </div>)}
+    {got.length > 0 && <><div style={{ height: 14 }} /><Button variant="tinted" onClick={() => save([])}>Clear ticks</Button></>}
   </>
 }
 
@@ -226,8 +247,8 @@ export default function Eat() {
       <div><h1>Eat</h1><div className="sub">{date}</div></div>
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label="Settings"><Icon name="gear" /></button>
     </div>
-    <Segmented options={[{ value: 'today', label: 'Today' }, { value: 'menu', label: 'Menu' }, { value: 'recipes', label: 'Recipes' }]} value={tab} onChange={setTab} />
+    <Segmented options={[{ value: 'today', label: 'Today' }, { value: 'menu', label: 'Menu' }, { value: 'recipes', label: 'Recipes' }, { value: 'shop', label: 'Shop' }]} value={tab} onChange={setTab} />
     <div style={{ height: 16 }} />
-    {tab === 'today' ? <Today /> : tab === 'menu' ? <Menu /> : <Recipes />}
+    {tab === 'today' ? <Today /> : tab === 'menu' ? <Menu /> : tab === 'recipes' ? <Recipes /> : <Shop />}
   </div>
 }
