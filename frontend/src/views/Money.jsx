@@ -14,7 +14,7 @@ const CAT_COLOR = {
   Food: 'var(--mango)', Utilities: 'var(--blue)', 'Send money': 'var(--moss)', Fuel: 'var(--clay)',
   'Tech / Hosting': '#9b8ec4', PayPal: '#6fa8a0', 'M-Shwari': '#c9a26b', Other: 'var(--label-3)',
 }
-const colorOf = c => CAT_COLOR[c] || 'var(--label-3)'
+export const colorOf = c => CAT_COLOR[c] || 'var(--label-3)'
 
 function Budget({ sum, budget }) {
   const limit = Number(budget?.planned_spend) || 0
@@ -22,7 +22,7 @@ function Budget({ sum, budget }) {
   const tone = pct >= 1 ? 'over' : pct >= 0.8 ? 'warn' : ''
   return <div className="card cg-hero cg-money-hero">
     <div className="cg-mh-top">
-      <span className="cg-eyebrow"><Icon name="flame" /> Spent this month</span>
+      <span className="cg-eyebrow">Spent this month</span>
       {budget && <span className="cg-mh-of">of {ksh(limit)}</span>}
     </div>
     <div className="cg-mh-num">{ksh(sum.spent)}</div>
@@ -118,7 +118,7 @@ function Ask({ tx, onAnswer }) {
       </div>)}
     </div>}
     <form onSubmit={e => { e.preventDefault(); ask() }} className="cg-ask-row">
-      <Icon name="sparkles" />
+      <Icon name="search" />
       <input className="cg-ask-in" value={q} onChange={e => setQ(e.target.value)} placeholder={thread.length ? 'Ask a follow-up' : 'Ask about your money'} enterKeyHint="send" />
       {thread.length > 0 && !q && <button type="button" className="cg-ask-x" aria-label="New conversation" onClick={() => setThread([])}><Icon name="xmark" /></button>}
     </form>
@@ -279,6 +279,9 @@ export default function Money() {
       <Ask tx={tx} onAnswer={f => setFilter(f)} />
       <Budget sum={sum} budget={budget} />
       <Categories sum={sum} budget={budget} />
+      <button className="card cg-month-link" onClick={() => nav('/spending')}>
+        <Icon name="chart" /><span><b>Spending month by month</b><small>Each category across the months, with what changed</small></span><Icon name="chevronRight" />
+      </button>
 
       <div className="cg-sect">{day === yesterday ? 'Yesterday' : day ? dayLabel(day) : 'Transactions'}{rows.length ? ` · ${ksh(rows.filter(t => t.direction === 'out' && !MOVED.has(t.category)).reduce((s, t) => s + Number(t.amount), 0))} spent` : ''}</div>
       {rows.length ? <TxList rows={rows} /> : <div className="card cg-empty"><Icon name="bowl" /><span>No transactions yet.</span></div>}

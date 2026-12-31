@@ -93,6 +93,7 @@ const Library = lazyView(() => import('./views/Library.jsx'))
 const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 const Eat = lazyView(() => import('./views/Eat.jsx'))
 const Money = lazyView(() => import('./views/Money.jsx'))
+const Spending = lazyView(() => import('./views/Spending.jsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const Tour = lazy(() => import('./components/Tour.jsx'))
@@ -346,6 +347,7 @@ function Shell() {
       <Route path="/stats" element={<Stats />} />
       <Route path="/eat" element={<Eat />} />
       <Route path="/money" element={<Money />} />
+      <Route path="/spending" element={<Spending />} />
       <Route path="/history" element={<History />} />
       <Route path="/library" element={<Library />} />
       <Route path="/muscles" element={<Muscles />} />
