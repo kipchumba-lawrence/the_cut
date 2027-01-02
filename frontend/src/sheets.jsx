@@ -1314,6 +1314,10 @@ function ExerciseDetail({ ex, close }) {
     update(s => { on = toggleFav(s, ex.id) })
     toast(on ? t('Added to favourites') : t('Removed from favourites'))
   }
+  // Overview / Performance / History once there is something logged (CutGym); before that the
+  // page is the overview alone.
+  const [tab, setTab] = useState('overview')
+  const view = last ? tab : 'overview'
   return <>
     <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
       <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
@@ -1326,13 +1330,17 @@ function ExerciseDetail({ ex, close }) {
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
       {detailTags(ex).map(tg => <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>)}
     </div>
+    {last && <Segmented className="cg-exseg" value={view} onChange={setTab}
+      options={[{ value: 'overview', label: t('Overview') }, { value: 'performance', label: 'Performance' }, { value: 'history', label: t('History') }]} />}
+    {view === 'performance' && <ExercisePerformance exId={ex.id} />}
+    {view === 'history' && <ExerciseHistory exId={ex.id} inline />}
+    {view === 'overview' && <>
     <ExerciseAliasesEditor key={ex.id} ex={ex} />
     {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
     {/* One line of text that wraps as a sentence: as a flex row, the last session became a
         separate column beside "Best: 105 kg" once it wrapped (design review 1.4.5). */}
     {best > 0 && <div className="small ex-best"><Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />{t('Best:')} <b className="accent" style={{ whiteSpace: 'nowrap' }}>{fmtNum(best)} {st.unit}</b>{last ? <span className="muted">{` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target, speedUnitOf(st))).join(', ')}`}</span> : ''}</div>}
     <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
-    {last && <Button icon="history" style={{ marginTop: 4 }} onClick={() => exerciseHistorySheet(ex.id)}>{t('History')}</Button>}
     <FormVideosSection exId={ex.id} />
     {/* A sticker on the machine that jumps to this exercise in a workout (components/Nfc.jsx). */}
     {nfcOK && !ex.missing && <Button icon="nfc" style={{ marginTop: 4 }} onClick={() => nfcExerciseSheet(ex)}>{t('Write NFC sticker for this exercise')}</Button>}
@@ -1382,7 +1390,40 @@ function ExerciseDetail({ ex, close }) {
         <Icon name="trash" className="ex-del-i" /><span className="lrow-m"><span className="lrow-t">{t('Delete exercise')}</span></span>
       </button>
     </div>}
+    </>}
   </>
+}
+
+// CutGym: the Performance tab of an exercise. The best set in the last 30 days and of all time,
+// how often it was done, the sets and the total volume, from the same history as the History tab.
+function ExercisePerformance({ exId }) {
+  const st = exView(useStore(s => s.S), exId)
+  const h = useMemo(() => exerciseHistory(st, exId, { limit: 100000 }), [st.workouts, exId, st.volumeWarmups]) // eslint-disable-line react-hooks/exhaustive-deps
+  const since = isoOf(new Date(Date.now() - 30 * 86400000))
+  const bestOf = list => {
+    let b = null
+    for (const s of list) for (const x of s.sets) {
+      const w = Number(x.w) || 0, r = Number(x.r) || 0
+      if (!b || w > b.w || (w === b.w && r > b.r)) b = { w, r, d: s.d, vol: s.volume }
+    }
+    return b
+  }
+  const month = bestOf(h.sessions.filter(s => s.d >= since))
+  const all = bestOf(h.sessions)
+  const sets = h.sessions.reduce((a, s) => a + s.sets.length, 0)
+  const vol = h.sessions.reduce((a, s) => a + (s.volume || 0), 0)
+  const line = b => (b.w > 0 ? `${fmtNum(b.w)} ${st.unit} × ${b.r} reps` : `${b.r} reps`) + ' · ' + fmtDate(b.d, true)
+  return <div className="cg-perf">
+    {h.mode === 'reps' && <div className="list cg-perf-recs">
+      <div className="item"><img src="/art/medal.png" alt="" width="36" height="36" /><div className="grow"><div className="tt">30-day record</div><div className="ss">{month ? line(month) : 'Nothing in the last 30 days'}</div></div></div>
+      {all && <div className="item"><img src="/art/trophy.png" alt="" width="36" height="36" /><div className="grow"><div className="tt">All-time record</div><div className="ss">{line(all)}</div></div></div>}
+    </div>}
+    <div className="cg-tiles">
+      <div className="cg-tile"><img src="/art/fire.png" alt="" width="32" height="32" /><b>{fmtNum(h.total)}×</b><span>performed</span></div>
+      <div className="cg-tile"><img src="/art/biceps.png" alt="" width="32" height="32" /><b>{fmtNum(sets)}</b><span>sets done</span></div>
+      {vol > 0 && <div className="cg-tile"><img src="/art/lift.png" alt="" width="32" height="32" /><b>{fmtVol(vol, st.unit)}</b><span>total volume</span></div>}
+    </div>
+  </div>
 }
 export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
 
@@ -1392,7 +1433,7 @@ export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail
 // without leaving the workout for Stats. Derived once per log change — the sheet re-renders on
 // every store tick while a session runs, and LineChart drops its hover whenever `points`
 // changes identity, so a series rebuilt per render would lose the tooltip under your finger.
-function ExerciseHistory({ exId }) {
+function ExerciseHistory({ exId, inline }) {
   // The exercise's sets, chart, best and 1RM in its own weight unit (#657); the volume line of a
   // session is this exercise's own, so it follows the same unit.
   const st = exView(useStore(s => s.S), exId)
@@ -1436,7 +1477,7 @@ function ExerciseHistory({ exId }) {
     s.e1rm != null && t('Est. 1RM') + ' ' + fmtNum(s.e1rm) + ' ' + st.unit,
   ].filter(Boolean).join(' · ')
   return <>
-    <h3 className={exerciseNameClass(ex)} style={{ marginBottom: 2 }}>{exerciseNameFor(ex)}</h3>
+    {!inline && <h3 className={exerciseNameClass(ex)} style={{ marginBottom: 2 }}>{exerciseNameFor(ex)}</h3>}
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Exercise history')} · {tn('{0} session', '{0} sessions', h.total)}</div>
     {/* Only reps work with a load produces an estimate, so the toggle is absent for the rest. */}
     {curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
@@ -4021,6 +4062,12 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
     <div style={{ fontSize: 44, display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)', position: 'relative' }}><Icon name="trophy" /><SeasonDeco spot="finish" workout /></div>
     <h3 style={{ margin: '8px 0' }}>{t('Workout complete!')}</h3>
+    {/* CutGym: a record gets its own moment before the numbers. */}
+    {prs.length > 0 && <div className="cg-prcard">
+      <img src="/art/trophy.png" alt="" width="72" height="72" />
+      <b>{prs.length === 1 ? 'New personal record' : `${prs.length} new personal records`}</b>
+      <span>{prs.slice(0, 3).map(id => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id)).join(', ')}</span>
+    </div>}
     <div className="tiles fin" style={{ textAlign: 'start' }}>
       <div className="tile"><div className="l">{t('Duration')}</div><div className="v v-sm">{fmtDur(w.end - w.start)}</div></div>
       <div className="tile"><div className="l">{t('Volume')}</div><div className="v v-sm">{fmtVol(sessionVolume(w, st), st.unit)}</div></div>

@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { EXDB, BODYPARTS, allExercises, equipmentOf, byCategory, searchExercises, similarExercises } from '../lib/exercises.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { bestWeightFor } from '../lib/history.js'
+import { bestWeightFor, lastEntryFor, setLabel } from '../lib/history.js'
 import { fmtNum, exCount } from '../lib/format.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { Thumb } from '../components/Media.jsx'
@@ -67,6 +67,18 @@ export default function Library() {
   const similar = q.trim() && qLate === q && f.length <= shown
     ? similarExercises(allExercises(S).filter(e => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))), q, f, f.length ? 12 : 30)
     : []
+  const mine = useMemo(() => {
+    const used = usageOf(S)
+    const groups = new Map()
+    for (const e of allExercises(S)) {
+      if (!used[e.id]) continue
+      const m = t(MUSCLE_NAME[e.tg] || e.tg || e.bp || 'Other')
+      const k = m.charAt(0).toUpperCase() + m.slice(1)
+      if (!groups.has(k)) groups.set(k, [])
+      groups.get(k).push(e)
+    }
+    return [...groups].sort((a, b) => a[0].localeCompare(b[0]))
+  }, [S.routines, S.workouts, S.customEx]) // eslint-disable-line react-hooks/exhaustive-deps
   const row = e => {
     const best = bestWeightFor(S, e.id)
     // The row is not a button: its name is, stretched over the row (.tap-main), with Add to my plan
@@ -116,6 +128,22 @@ export default function Library() {
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on ichip' : '')} aria-pressed={bp === b}
         onClick={() => { setBp(bp === b ? '' : b); setShown(40) }}>{t(b)}{bp === b && <Icon name="xmark" />}</button>)}
     </div>
+    {/* CutGym: the exercises you plan or have logged, by muscle, with the last time you did them. */}
+    {!narrowed && mine.length > 0 && <div className="cg-mine">
+      {mine.map(([muscle, list]) => <section key={muscle}>
+        <h4 className="cg-mine-h">{muscle}</h4>
+        <div className="card cg-list">{list.map(e => {
+          const last = lastEntryFor(S, e.id)
+          const top = last?.sets?.length ? last.sets.reduce((b, x) => ((Number(x.w) || 0) > (Number(b.w) || 0) ? x : b), last.sets[0]) : null
+          return <button key={e.id} type="button" className="cg-exrow" onClick={() => exerciseDetailSheet(e)}>
+            <Thumb ex={e} />
+            <span className="cg-wk-t"><b>{exerciseNameFor(e)}</b><small>{top ? setLabel(e.id, top, last.target) : 'Not logged yet'}</small></span>
+            <Icon name="chevronRight" className="chev" />
+          </button>
+        })}</div>
+      </section>)}
+      <h4 className="cg-mine-h">All exercises</h4>
+    </div>}
     <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
       <div className="item ex-new" data-tour="lib-new" {...tappable(() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim()))}>
         <div className="thumb thumb-x"><Icon name="plusCircle" /></div>

@@ -28,7 +28,7 @@ export default function CutCard({ S }) {
 
   return <div className="card cg-cut">
     <div className="cg-cut-h">
-      <span className="cg-eyebrow"><Icon name="flame" /> Your cut</span>
+      <span className="cg-eyebrow"><Icon name="scale" /> Your cut</span>
       <button className="cg-link" onClick={() => nav('/eat')}>Eat <Icon name="chevronRight" /></button>
     </div>
     <div className="cg-cut-row">
@@ -38,7 +38,7 @@ export default function CutCard({ S }) {
         <div className="cg-stat"><b>{tot.protein}<small> g</small></b><span>protein / {settings.target_protein} g</span></div>
         <button className="cg-stat tap" onClick={() => (goal == null ? goalSheet() : bwSheet())}>
           <b>{last ? one(last.w) : '–'}<small> {unit}</small></b>
-          <span>{toGo == null ? (last ? 'Set a weight goal' : 'Log your weight') : toGo <= 0.05 ? 'Goal reached 🎉' : `${one(toGo)} ${unit} to ${one(goal)}`}</span>
+          <span>{toGo == null ? (last ? 'Set a weight goal' : 'Log your weight') : toGo <= 0.05 ? 'Goal reached' : `${one(toGo)} ${unit} to ${one(goal)}`}</span>
         </button>
       </div>
     </div>

@@ -272,3 +272,112 @@ export async function askAI(question, history = []) {
     return { error: 'No connection.', code: 'network' }
   }
 }
+
+/* ------------------------------------------------------ month by month -- */
+
+// Up to a year of transactions for the Spending page; the Money tab keeps its 100 days.
+export const useSpendHistory = create((set) => ({
+  tx: [], loaded: false, error: null,
+  async load(months = 12) {
+    const { data: s } = await supabase.auth.getSession()
+    if (!s.session) { set({ tx: [], loaded: true, error: null }); return }
+    const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - (months - 1))
+    const { data, error } = await supabase.from('money_tx').select('code, occurred_at, direction, amount, fee, counterparty, category, routing')
+      .gte('occurred_at', d.toISOString().slice(0, 10)).order('occurred_at', { ascending: false }).limit(10000)
+    set({ tx: data || [], loaded: true, error: error ? error.message : null })
+  },
+}))
+
+const daysIn = ym => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate() }
+
+/**
+ * Spending per month and per category, oldest month first. Only money out counts; investments,
+ * savings and ZIIDI routing are left out, as on the Money tab. Months before the first
+ * transaction are not shown (no data is not the same as nothing spent).
+ */
+export function monthlySpend(tx, { max = 12, now = Date.now() } = {}) {
+  const rows = tx.filter(t => !t.routing)
+  const current = eatMonth(now)
+  if (!rows.length) return { months: [{ ym: current, total: 0, byCat: {}, partialFrom: null, days: Number(eatDay(now).slice(8)), daysIn: daysIn(current), current: true }], categories: [], first: null }
+  const first = rows.reduce((m, t) => { const d = eatDay(t.occurred_at); return d < m ? d : m }, '9999')
+  const yms = []
+  for (let ym = first.slice(0, 7); ym <= current; ) {
+    yms.push(ym)
+    const [y, m] = ym.split('-').map(Number)
+    ym = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`
+  }
+  const keep = yms.slice(-max)
+  const byYm = new Map(keep.map(ym => [ym, { ym, total: 0, byCat: {} }]))
+  const catTotals = new Map()
+  for (const t of rows) {
+    if (t.direction !== 'out' || MOVED.has(t.category)) continue
+    const mo = byYm.get(eatMonth(t.occurred_at))
+    if (!mo) continue
+    const a = Number(t.amount) || 0
+    mo.total += a
+    mo.byCat[t.category] = (mo.byCat[t.category] || 0) + a
+    catTotals.set(t.category, (catTotals.get(t.category) || 0) + a)
+  }
+  const months = keep.map(ym => {
+    const mo = byYm.get(ym)
+    const isCur = ym === current
+    return { ...mo, current: isCur, daysIn: daysIn(ym), days: isCur ? Number(eatDay(now).slice(8)) : daysIn(ym),
+      partialFrom: ym === first.slice(0, 7) && first.slice(8) !== '01' ? first : null }
+  })
+  const categories = [...catTotals].sort((a, b) => b[1] - a[1]).map(([c]) => c)
+  return { months, categories, first }
+}
+
+const pct = (a, b) => (b ? Math.round(((a - b) / b) * 100) : null)
+
+/**
+ * A few plain sentences about one month against the month before it: the biggest categories,
+ * what rose and fell most, the pace of a month still running and the target, if one is set.
+ * `cat` narrows everything to one category.
+ */
+export function spendInsights(data, ym, { target = 0, cat = null } = {}) {
+  const i = data.months.findIndex(m => m.ym === ym)
+  if (i < 0) return []
+  const mo = data.months[i]
+  const prev = i > 0 && !data.months[i - 1].partialFrom ? data.months[i - 1] : null
+  const val = m => (cat ? m.byCat[cat] || 0 : m.total)
+  const out = []
+  const name = monthLabel(ym).replace(/ \d{4}$/, '')
+  const pname = prev ? monthLabel(prev.ym).replace(/ \d{4}$/, '') : ''
+  const total = val(mo)
+  if (!total) return [{ icon: 'chart', text: cat ? `Nothing spent on ${cat} in ${name}` : `Nothing spent in ${name} yet` }]
+
+  if (!cat) {
+    const cats = Object.entries(mo.byCat).sort((a, b) => b[1] - a[1])
+    const [c1, a1] = cats[0]
+    out.push({ icon: 'chart', text: `${c1} is the biggest share of ${name}: ${ksh(a1)}, ${Math.round((a1 / total) * 100)}% of everything spent` })
+    if (cats.length > 3) {
+      const top3 = cats.slice(0, 3)
+      out.push({ icon: 'list', text: `${top3.map(c => c[0]).join(', ')} together take ${Math.round((top3.reduce((s, c) => s + c[1], 0) / total) * 100)}%` })
+    }
+    if (prev && !mo.current) {
+      const ch = Object.keys({ ...mo.byCat, ...prev.byCat }).map(c => ({ c, d: (mo.byCat[c] || 0) - (prev.byCat[c] || 0), p: pct(mo.byCat[c] || 0, prev.byCat[c] || 0) }))
+      const up = ch.filter(x => x.d > 0).sort((a, b) => b.d - a.d)[0]
+      const down = ch.filter(x => x.d < 0).sort((a, b) => a.d - b.d)[0]
+      if (up) out.push({ icon: 'arrowUp', text: `${up.c} rose the most: ${ksh(up.d, { sign: true })} vs ${pname}${up.p != null ? ` (${up.p > 0 ? '+' : ''}${up.p}%)` : ''}` })
+      if (down) out.push({ icon: 'arrowDown', text: `${down.c} fell the most: ${ksh(down.d)} vs ${pname}${down.p != null ? ` (${down.p}%)` : ''}` })
+    }
+  }
+  if (prev && !mo.current) {
+    const p = pct(total, val(prev))
+    if (p != null) out.push({ icon: p > 0 ? 'arrowUp' : 'arrowDown', text: `${ksh(total)} in ${name}, ${p === 0 ? 'the same as' : `${Math.abs(p)}% ${p > 0 ? 'more than' : 'less than'}`} ${pname} (${ksh(val(prev))})` })
+  }
+  if (mo.current && mo.days > 0 && mo.days < mo.daysIn) {
+    const pace = (total / mo.days) * mo.daysIn
+    out.push({ icon: 'clock', text: `At this pace ${name} ends near ${ksh(pace)}${prev ? `, against ${ksh(val(prev))} in ${pname}` : ''}` })
+  }
+  if (target > 0 && !cat) {
+    const left = target - total
+    out.push({ icon: 'wallet', text: left >= 0 ? `${ksh(left)} left of your ${ksh(target)} target` : `${ksh(-left)} over your ${ksh(target)} target` })
+  }
+  return out
+}
+
+const TARGET_KEY = 'cutgym_spend_target'
+export const readTarget = () => { try { return Number(localStorage.getItem(TARGET_KEY)) || 0 } catch { return 0 } }
+export const writeTarget = n => { try { n > 0 ? localStorage.setItem(TARGET_KEY, String(Math.round(n))) : localStorage.removeItem(TARGET_KEY) } catch { /* private mode */ } }
