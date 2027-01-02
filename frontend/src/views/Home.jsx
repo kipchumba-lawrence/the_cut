@@ -31,6 +31,7 @@ import RecoveryHint from '../components/RecoveryHint.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { isOn } from '../lib/modules.js'
 import CutCard from '../components/CutCard.jsx'
+import { NextWorkouts, YourStats, PersonalRecords } from '../components/CutHome.jsx'
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
@@ -80,7 +81,7 @@ export default function Home() {
     // A day off with a note (#261) reads as excused, not as a plan that went by.
     const dot = done ? ' done' : dayNoteOf(S, iso) ? ' noted' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
     strip.push(<div key={i} className={'wday' + (iso === todayISO() ? ' today' : '')} {...tappable(() => dayOverrideSheet(iso))}>
-      <div className="lbl">{t(DAYS[d.getDay()])}</div><div className="num">{d.getDate()}</div><div className={'dot' + dot} /></div>)
+      <div className="lbl">{t(DAYS[d.getDay()])}</div><div className="num">{d.getDate()}</div><div className={'dot' + dot}>{done ? <Icon name="check" /> : eff ? <Icon name="dumbbell" /> : null}</div></div>)
   }
   const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + 6)
   const wkLabel = weekOffset === 0 ? t('This week') : `${wkStart.getDate()} ${wkStart.toLocaleDateString(dateLocale(), { month: 'short' })} – ${wkEnd.getDate()} ${wkEnd.toLocaleDateString(dateLocale(), { month: 'short' })}`
@@ -124,10 +125,15 @@ export default function Home() {
   const progChip = programmeChip(S)
   const onQueueStart = id => { if (S.active) nav('/workout'); else startFlow([id]) }
 
-  return <div className="narrow">
+  // The heading asks the day's question (CutGym): train, done, or rest.
+  const first = String(user?.name || '').trim().split(/\s+/)[0]
+  const who = first ? ', ' + first : ''
+  const greeting = S.active ? `Back to it${who}` : doneToday ? `Nice work today${who}` : routine ? `Ready to train today${who}?` : `Rest day${who}`
+
+  return <div className="narrow cg-home">
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
-      <div><h1>{user ? t('Hi {0}', user.name) : 'CutGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+      <div><h1 className="cg-greet">{greeting}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <div className="row" style={{ gap: 6 }}>
       <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')} data-tour="tab-stats"><Icon name="chart" /></button>
       <button className="iconbtn" onClick={() => nav('/library')} aria-label={t('Exercises')}><Icon name="dumbbell" /></button>
@@ -196,8 +202,13 @@ export default function Home() {
       <SeasonDeco spot="home-hero" />
     </div>
 
+    <NextWorkouts S={S} onResume={() => nav('/workout')} />
+
     {/* CutGym: calories, protein, weight goal and quick actions for the cut. */}
     <CutCard S={S} />
+
+    <YourStats S={S} />
+    <PersonalRecords S={S} unit={S.unit} />
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     <RecapHomeCard S={S} />

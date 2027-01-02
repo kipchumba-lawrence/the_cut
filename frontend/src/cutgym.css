@@ -8,22 +8,23 @@
    ========================================================================== */
 
 :root {
-  --bg:        #131412;
-  --bg-el:     #171816;
-  --surface:   #1b1c1a;
-  --surface-2: #242522;
-  --surface-3: #2f302c;
-  --surface-raised: #242522;
-  --raised-line: rgba(239,236,228,.08);
+  /* Dark: the same look as the light one, on iOS-style black with raised grey cards. */
+  --bg:        #000000;
+  --bg-el:     #0c0c0d;
+  --surface:   #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --surface-raised: #2c2c2e;
+  --raised-line: rgba(255,255,255,.08);
 
-  --label:     #efece4;
-  --label-2:   #a9a69e;
-  --label-3:   #8a877f;
-  --label-4:   rgba(239,236,228,.18);
-  --label-dim: #a9a69e;
+  --label:     #f5f5f7;
+  --label-2:   #a1a1a8;
+  --label-3:   #86868d;
+  --label-4:   rgba(255,255,255,.18);
+  --label-dim: #a1a1a8;
 
-  --sep:       rgba(239,236,228,.12);
-  --sep-op:    rgba(239,236,228,.08);
+  --sep:       rgba(255,255,255,.12);
+  --sep-op:    rgba(255,255,255,.07);
 
   --moss:  #8fb569;
   --mango: #e8a33d;
@@ -34,26 +35,27 @@
   --blue:  #7fa8c9;
   --yellow:#e8c25a;
 
-  --r-card: 16px;
+  --r-card: 20px;
   --r: 12px;
-  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  --font-ui: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
 }
 
 :root[data-theme="light"] {
-  --bg:        #f6f5f1;
-  --bg-el:     #faf9f6;
+  /* Light: soft grey page, white rounded cards, the picked accent as the one colour. */
+  --bg:        #f2f2f7;
+  --bg-el:     #f7f7fa;
   --surface:   #ffffff;
-  --surface-2: #efeee9;
-  --surface-3: #e4e2dc;
+  --surface-2: #f0f0f4;
+  --surface-3: #e5e5ea;
   --surface-raised: #ffffff;
-  --raised-line: rgba(27,33,26,.10);
-  --label:     #1b211a;
-  --label-2:   #55534d;
-  --label-3:   #77746c;
-  --label-4:   rgba(27,33,26,.18);
-  --sep:       rgba(27,33,26,.12);
-  --sep-op:    rgba(27,33,26,.08);
+  --raised-line: rgba(0,0,0,.06);
+  --label:     #111114;
+  --label-2:   #6c6c72;
+  --label-3:   #8a8a90;
+  --label-4:   rgba(0,0,0,.16);
+  --sep:       rgba(0,0,0,.10);
+  --sep-op:    rgba(0,0,0,.06);
   --moss: #4f7a2c; --mango: #b56f0a; --green: #4f7a2c; --orange: #b56f0a;
 }
 
@@ -401,3 +403,83 @@ body { font-family: var(--font-ui) }
 .cg-month-link span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
 .cg-month-link b { font-weight: 500 }
 .cg-month-link small { color: var(--label-2); font-size: var(--fs-footnote) }
+
+/* ===================================================== the new look (v2) ==
+   Big friendly headings, white (or raised grey) rounded cards, one accent, and small 3D
+   pictures where the content is. The picked accent is the colour everywhere. */
+.hdr h1, .t-large, .card .big, h3, .sheet h3 { font-family: var(--font-ui); font-weight: 600; letter-spacing: -.02em }
+.hdr h1 { font-size: 1.75rem; line-height: 1.15 }
+.hdr h1.cg-greet { font-size: 2rem; max-width: 14ch }
+.card { border-radius: 20px; border: 1px solid var(--sep-op) }
+:root[data-theme="light"] .card { border-color: transparent; box-shadow: 0 1px 2px rgba(0,0,0,.04) }
+.btn { border-radius: 12px }
+.btn.primary { box-shadow: none }
+.cg-h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; margin: 28px 4px 12px }
+.cg-sec { margin-bottom: 4px }
+.cg-stack { display: flex; flex-direction: column; gap: 12px }
+
+/* week: a chip per day, a circle with a check (done) or a dumbbell (planned) */
+.cg-home .week { gap: 6px }
+.cg-home .wday { background: var(--surface-2); border-radius: 16px; padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 6px }
+:root[data-theme="light"] .cg-home .wday { background: var(--bg) }
+.cg-home .wday .lbl { font-size: var(--fs-caption); color: var(--label-2) }
+.cg-home .wday .num { display: none }
+.cg-home .wday.today .lbl { color: var(--label); font-weight: 600 }
+.cg-home .wday .dot { width: 32px; height: 32px; border-radius: 50%; margin: 0; display: grid; place-items: center; background: var(--surface-3); position: relative }
+.cg-home .wday .dot::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--label-3) }
+:root[data-theme="light"] .cg-home .wday .dot { background: var(--surface) }
+.cg-home .wday .dot .icn { font-size: 16px; --icon-stroke: 2.2 }
+.cg-home .wday .dot.plan, .cg-home .wday .dot.ovr { background: var(--acc); color: var(--on-acc) }
+.cg-home .wday .dot.done { background: color-mix(in srgb, var(--acc) 22%, var(--surface)); color: var(--acc-ink) }
+.cg-home .wday .dot.noted { background: color-mix(in srgb, var(--indigo) 22%, var(--surface)) }
+.cg-home .wday .dot:has(.icn)::after, .cg-home .wday .dot.noted::after { display: none }
+
+/* next workouts, records, exercise rows: a picture, a title and a quiet line */
+.cg-wk, .cg-pr, .cg-exrow { width: 100%; display: flex; align-items: center; gap: 16px; text-align: start; font: inherit; color: var(--label); cursor: pointer; border: 0; transition: background-color var(--fast), transform var(--fast) var(--ease) }
+.cg-wk { background: var(--surface); border-radius: 20px; padding: 16px; border: 1px solid var(--sep-op) }
+:root[data-theme="light"] .cg-wk { border-color: transparent; box-shadow: 0 1px 2px rgba(0,0,0,.04) }
+.cg-wk:active, .cg-pr:active, .cg-exrow:active { transform: scale(.98) }
+.cg-wk img { width: 56px; height: 56px; flex: none; object-fit: contain }
+.cg-wk-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.cg-wk-t b { font-weight: 600; font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.cg-wk-t small { color: var(--label-2); font-size: var(--fs-footnote); font-variant-numeric: tabular-nums }
+.cg-go { flex: none; background: var(--acc); color: var(--on-acc); font-weight: 600; font-size: var(--fs-footnote); height: 32px; padding: 0 16px; border-radius: 16px; display: inline-flex; align-items: center }
+.cg-pr, .cg-exrow { background: none; padding: 12px 16px; border-bottom: 1px solid var(--sep-op) }
+.cg-pr:last-child, .cg-exrow:last-child { border-bottom: 0 }
+.cg-pr img { width: 40px; height: 40px; flex: none }
+.cg-exrow .thumb { width: 44px; height: 44px; border-radius: 12px; flex: none }
+.cg-prs { padding: 0; overflow: hidden }
+
+/* stat tiles */
+.cg-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px }
+.cg-tile { background: var(--surface); border-radius: 20px; padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; border: 1px solid var(--sep-op) }
+:root[data-theme="light"] .cg-tile { border-color: transparent; box-shadow: 0 1px 2px rgba(0,0,0,.04) }
+.cg-tile img { width: 40px; height: 40px; margin-bottom: 8px; object-fit: contain }
+.cg-tile b { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap }
+.cg-tile span { font-size: var(--fs-caption); color: var(--label-2) }
+
+/* exercises: your own by muscle */
+.cg-mine { margin-bottom: 8px }
+.cg-mine-h { font-size: 1.125rem; font-weight: 600; margin: 24px 4px 8px; text-transform: none; letter-spacing: -.01em; color: var(--label) }
+.cg-mine .cg-list { padding: 0; overflow: hidden }
+
+/* exercise detail: Overview / Performance / History */
+.cg-exseg { margin: 12px 0 16px }
+.cg-perf { display: flex; flex-direction: column; gap: 12px }
+.cg-perf .cg-tile { background: var(--surface-2); border: 0; box-shadow: none }
+.cg-perf-recs .item img { flex: none }
+
+/* the same roundness and colour on the openGym parts */
+.item { border-radius: 16px }
+.chip.on, .tag.acc { background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc-ink) }
+.cg-ring-in b, .cg-stat b, .cg-mh-num, .cg-inv-row b, .cg-x-sum b, .cg-sp-total b { font-family: var(--font-ui); font-weight: 600; letter-spacing: -.02em }
+
+/* tab bar: light bar, the picked accent on the open tab */
+#tabbar { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px) }
+#tabbar button .icn { color: var(--label-2) }
+#tabbar button.on .icn { color: var(--acc-ink) }
+#tabbar button.on { color: var(--acc-ink); font-weight: 600 }
+.cg-prcard { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--surface-2); border-radius: 20px; padding: 16px 16px 20px; margin: 8px 0 16px }
+.cg-prcard img { width: 72px; height: 72px; margin-bottom: 8px }
+.cg-prcard b { font-size: 1.0625rem; font-weight: 600 }
+.cg-prcard span { font-size: var(--fs-footnote); color: var(--label-2) }

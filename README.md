@@ -54,3 +54,5 @@ AGPL-3.0, like openGym (see `LICENSE`). If you run a modified version for other 
 its source. Exercise images and animations come from
 [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) and carry their
 own terms (`catalogue/media/NOTICE.md`); this repo does not include them.
+The 3D pictures in `frontend/public/art/` are Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
+(MIT, `frontend/public/art/LICENSE-fluentui-emoji.txt`).
